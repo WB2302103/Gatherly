@@ -1,8 +1,14 @@
 import "dotenv/config";
 
 export function validateEnv() {
-  const required = ["DATABASE_URL", "JWT_SECRET"];
-  const missing = required.filter((key) => !process.env[key]);
+  const separateDatabaseConfig = ["PGHOST", "PGPORT", "PGDATABASE", "PGUSER", "PGPASSWORD"];
+  const hasSeparateDatabaseConfig = separateDatabaseConfig.every((key) => process.env[key]);
+  const missing = [];
+
+  if (!process.env.DATABASE_URL && !hasSeparateDatabaseConfig) {
+    missing.push("DATABASE_URL or PGHOST, PGPORT, PGDATABASE, PGUSER, and PGPASSWORD");
+  }
+  if (!process.env.JWT_SECRET) missing.push("JWT_SECRET");
 
   if (missing.length) {
     throw new Error(`Missing required environment variables: ${missing.join(", ")}`);

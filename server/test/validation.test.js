@@ -5,6 +5,8 @@ import {
   contactSchema,
   createEventSchema,
   loginSchema,
+  paymentCheckoutSchema,
+  simulatedPaymentSchema,
   signupSchema,
 } from "../src/validation/schemas.js";
 
@@ -45,6 +47,18 @@ test("booking quantity is limited to ten and defaults to one", () => {
   const eventId = "92f3f1ea-8607-44af-9d62-a8bb20ca565b";
   assert.equal(bookingSchema.parse({ eventId }).quantity, 1);
   assert.equal(bookingSchema.safeParse({ eventId, quantity: 11 }).success, false);
+});
+
+test("simulated payment accepts only success or failure outcomes", () => {
+  assert.equal(simulatedPaymentSchema.safeParse({ outcome: "success" }).success, true);
+  assert.equal(simulatedPaymentSchema.safeParse({ outcome: "failure" }).success, true);
+  assert.equal(simulatedPaymentSchema.safeParse({ outcome: "paid" }).success, false);
+});
+
+test("payment checkout accepts only supported currencies", () => {
+  assert.equal(paymentCheckoutSchema.safeParse({ currency: "BDT" }).success, true);
+  assert.equal(paymentCheckoutSchema.safeParse({ currency: "SGD" }).success, true);
+  assert.equal(paymentCheckoutSchema.safeParse({ currency: "EUR" }).success, false);
 });
 
 test("contact messages require content and a valid email", () => {

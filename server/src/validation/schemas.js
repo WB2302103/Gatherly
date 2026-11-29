@@ -43,6 +43,21 @@ export const bookingSchema = z.object({
   quantity: z.number().int().min(1).max(10).default(1),
 });
 
+export const simulatedPaymentSchema = z.object({
+  outcome: z.enum(["success", "failure"]),
+});
+
+export const paymentQuoteSchema = z.object({
+  currency: z.enum(["BDT", "SGD", "MYR", "INR", "USD"]),
+});
+
+export const paymentCheckoutSchema = paymentQuoteSchema.extend({
+  phone: z.string().trim().min(5).max(20).optional(),
+  address: z.string().trim().min(3).max(50).optional(),
+  city: z.string().trim().min(2).max(50).optional(),
+  country: z.string().trim().min(2).max(50).optional(),
+});
+
 export const savedEventSchema = z.object({ eventId: uuidSchema });
 
 export const contactSchema = z.object({

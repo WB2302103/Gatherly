@@ -24,8 +24,13 @@ Gatherly is an event management platform with a responsive React frontend and a 
 
 ```bash
 npm install
+npm --prefix server install
 npm run dev
 ```
+
+With PostgreSQL configured in `server/.env`, start the API in a separate
+terminal with `npm --prefix server run dev`. The Vite development server
+proxies frontend `/api` requests to `http://localhost:3001`.
 
 Create a production build with:
 
@@ -33,13 +38,18 @@ Create a production build with:
 npm run build
 ```
 
-The current frontend event data is mock data. The backend APIs are available,
-but frontend/API integration and user/admin dashboards are not complete yet.
+Login/signup and contact forms use the API. Event pages load database events
+when available and clearly indicate when they are showing preview data instead.
+Saving and booking are available for events stored in the database. Paid
+bookings have a currency-selecting checkout: BDT routes to SSLCOMMERZ and other
+currencies route to HitPay in sandbox mode. Local demo mode can simulate success
+or failure and never charges real money or collects card details. Provider
+sandbox credentials are optional and must remain in `server/.env`.
 
 ## Backend API
 
 The backend API, JWT authentication, PostgreSQL schema, and migration history
 are in `server/`. Follow [server/README.md](./server/README.md) to configure a
-local database, apply migrations, run the API, and review its routes. The
-frontend still uses mock event data; connecting the UI to the API is a separate
-step.
+local database, apply migrations, run the API, and review its routes. The event
+UI uses preview data when the database has no events; add event records through
+the admin API to demonstrate database-backed browsing and booking.

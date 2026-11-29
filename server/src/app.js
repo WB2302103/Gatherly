@@ -8,6 +8,8 @@ import authRoutes from "./routes/auth.routes.js";
 import bookingRoutes from "./routes/bookings.routes.js";
 import contactRoutes from "./routes/contact.routes.js";
 import eventRoutes from "./routes/events.routes.js";
+import paymentRoutes from "./routes/payments.routes.js";
+import paymentWebhookRoutes from "./routes/payment-webhooks.routes.js";
 import savedEventRoutes from "./routes/saved-events.routes.js";
 
 export const app = express();
@@ -22,6 +24,7 @@ app.use(cors({
     return callback(new HttpError(403, "Origin is not allowed by CORS"));
   },
 }));
+app.use("/api/webhooks", paymentWebhookRoutes);
 app.use(express.json({ limit: "1mb" }));
 
 app.get("/api/health", asyncHandler(async (req, res) => {
@@ -31,6 +34,7 @@ app.get("/api/health", asyncHandler(async (req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/events", eventRoutes);
 app.use("/api/bookings", bookingRoutes);
+app.use("/api/payments", paymentRoutes);
 app.use("/api/saved-events", savedEventRoutes);
 app.use("/api/contact", contactRoutes);
 app.use((req, res) => res.status(404).json({ error: "Route not found" }));

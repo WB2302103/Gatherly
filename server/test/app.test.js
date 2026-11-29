@@ -27,6 +27,20 @@ test("protected routes reject requests without a bearer token", async () => {
   const response = await fetch(`${baseUrl}/api/auth/me`);
   assert.equal(response.status, 401);
   assert.deepEqual(await response.json(), { error: "A bearer token is required" });
+
+  const paymentResponse = await fetch(`${baseUrl}/api/payments/me`);
+  assert.equal(paymentResponse.status, 401);
+  assert.deepEqual(await paymentResponse.json(), { error: "A bearer token is required" });
+});
+
+test("payment webhooks reject missing HitPay signatures", async () => {
+  const response = await fetch(`${baseUrl}/api/webhooks/hitpay`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+  assert.equal(response.status, 401);
+  assert.deepEqual(await response.json(), { error: "HitPay webhook signature is missing" });
 });
 
 test("CORS rejects origins outside the configured allowlist", async () => {
