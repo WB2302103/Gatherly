@@ -1,8 +1,8 @@
 # Gatherly API
 
 The backend is a Node.js/Express API backed by PostgreSQL. It uses JWT bearer
-tokens for authentication and SQL files under `migrations/` for database
-history.
+tokens for authentication and SQL files under `../Database/migrations/` for
+database history.
 
 ## Local setup
 
@@ -18,17 +18,17 @@ history.
 
    Enter the SQL command only after the `psql` prompt appears. Skip database
    creation if `gatherly` already exists.
-2. From the repository root, run `npm install --prefix server`.
-3. Copy `server/.env.example` to `server/.env` and set `PGPASSWORD` to your
+2. From the repository root, run `npm install --prefix Backend`.
+3. Copy `Backend/.env.example` to `Backend/.env` and set `PGPASSWORD` to your
    PostgreSQL password and `JWT_SECRET` to a random value of at least 32
    characters. The backend accepts either these separate `PG*` settings or a
    `DATABASE_URL`.
-4. Run `npm --prefix server run migrate`.
-5. Start the API with `npm --prefix server run dev`.
+4. Run `npm --prefix Backend run migrate`.
+5. Start the API with `npm --prefix Backend run dev`.
 
 The PostgreSQL service on this development machine is listening on port
 `5433`; the API listens on port `3001` by default. Check `GET /api/health` to
-verify that the database connection works. Do not commit `server/.env`.
+verify that the database connection works. Do not commit `Backend/.env`.
 
 ## Routes
 
@@ -79,7 +79,7 @@ configuration.
 To try the visual demo without provider accounts, keep `PAYMENT_MODE=simulated`.
 For sandbox integration:
 
-1. Create sandbox accounts and set `PAYMENT_MODE=sandbox` in `server/.env`.
+1. Create sandbox accounts and set `PAYMENT_MODE=sandbox` in `Backend/.env`.
 2. Set `SSLCOMMERZ_STORE_ID`, `SSLCOMMERZ_STORE_PASSWORD`, and `HITPAY_API_KEY`
    to sandbox-only credentials. Never put these in frontend code or commit them.
 3. Set `HITPAY_WEBHOOK_SALT` from the HitPay sandbox webhook configuration.
@@ -88,7 +88,7 @@ For sandbox integration:
    `payment_request.completed` and `payment_request.failed` events in HitPay.
    Configure the same public host's `/api/webhooks/sslcommerz` as the
    SSLCOMMERZ IPN URL.
-5. Apply migrations with `npm --prefix server run migrate`, then restart the
+5. Apply migrations with `npm --prefix Backend run migrate`, then restart the
    API. Sandbox provider availability is not guaranteed for every currency.
 
 Migration `002_simulated_payments.sql` adds payment records and pending booking
@@ -150,4 +150,4 @@ Content-Type: application/json
 In local demo mode, call `/api/payments/<payment-id>/simulate` with
 `{"outcome":"success"}` or `{"outcome":"failure"}` after checkout initialization.
 In sandbox mode, the API returns a provider checkout URL and the frontend
-redirects to it. Run the backend tests with `npm --prefix server test`.
+redirects to it. Run the backend tests with `npm --prefix Backend test`.

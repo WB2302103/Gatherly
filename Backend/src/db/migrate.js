@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { pool } from "./pool.js";
 
-const migrationsDirectory = path.join(path.dirname(fileURLToPath(import.meta.url)), "../../migrations");
+const migrationsDirectory = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../Database/migrations");
 const migrationLockId = 743190621;
 
 async function migrate() {

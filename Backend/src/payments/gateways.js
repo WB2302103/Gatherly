@@ -44,7 +44,7 @@ export async function startSslCommerzCheckout({ payment, customer, eventTitle })
   const publicApiUrl = getPublicApiBaseUrl();
   const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
   if (!storeId || !storePassword) {
-    throw new HttpError(503, "Configure SSLCOMMERZ sandbox credentials in server/.env");
+    throw new HttpError(503, "Configure SSLCOMMERZ sandbox credentials in Backend/.env");
   }
 
   const transactionId = `GTH${payment.id.replaceAll("-", "").slice(0, 24)}`;
@@ -82,7 +82,7 @@ export async function startSslCommerzCheckout({ payment, customer, eventTitle })
 export async function startHitPayCheckout({ payment, customer, eventTitle }) {
   const apiKey = process.env.HITPAY_API_KEY;
   if (!apiKey) {
-    throw new HttpError(503, "Configure the HitPay sandbox API key in server/.env");
+    throw new HttpError(503, "Configure the HitPay sandbox API key in Backend/.env");
   }
   getPublicApiBaseUrl();
   const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
