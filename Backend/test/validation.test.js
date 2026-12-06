@@ -4,6 +4,7 @@ import {
   bookingSchema,
   contactSchema,
   createEventSchema,
+  eventStatusSchema,
   loginSchema,
   paymentCheckoutSchema,
   simulatedPaymentSchema,
@@ -41,6 +42,14 @@ test("event creation requires valid category, date, and non-negative price", () 
   assert.equal(createEventSchema.safeParse(validEvent).success, true);
   assert.equal(createEventSchema.safeParse({ ...validEvent, price: -1 }).success, false);
   assert.equal(createEventSchema.safeParse({ ...validEvent, category: "Other" }).success, false);
+  assert.equal(createEventSchema.safeParse({ ...validEvent, imageUrl: "/uploads/01234567-89ab-cdef-0123-456789abcdef.jpg" }).success, true);
+  assert.equal(createEventSchema.safeParse({ ...validEvent, imageUrl: "javascript:alert(1)" }).success, false);
+});
+
+test("event review status only accepts approved or rejected", () => {
+  assert.equal(eventStatusSchema.safeParse({ status: "approved" }).success, true);
+  assert.equal(eventStatusSchema.safeParse({ status: "rejected" }).success, true);
+  assert.equal(eventStatusSchema.safeParse({ status: "pending" }).success, false);
 });
 
 test("booking quantity is limited to ten and defaults to one", () => {

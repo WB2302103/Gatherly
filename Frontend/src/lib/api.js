@@ -1,5 +1,11 @@
 const API_BASE_URL = "/api";
+const API_ORIGIN = import.meta.env.VITE_API_ORIGIN || "";
 const AUTH_TOKEN_KEY = "gatherly_access_token";
+
+export function resolveImageUrl(imageUrl) {
+  if (!imageUrl) return "";
+  return imageUrl.startsWith("/uploads/") ? `${API_ORIGIN}${imageUrl}` : imageUrl;
+}
 
 export function getAuthToken() {
   return localStorage.getItem(AUTH_TOKEN_KEY);
@@ -16,14 +22,15 @@ export function clearAuthToken() {
 export async function apiRequest(path, { body, headers = {}, ...options } = {}) {
   const token = getAuthToken();
   const requestHeaders = new Headers(headers);
+  const isFormData = body instanceof FormData;
 
-  if (body !== undefined) requestHeaders.set("Content-Type", "application/json");
+  if (body !== undefined && !isFormData) requestHeaders.set("Content-Type", "application/json");
   if (token) requestHeaders.set("Authorization", `Bearer ${token}`);
 
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...options,
     headers: requestHeaders,
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined || isFormData ? body : JSON.stringify(body),
   });
 
   const responseText = await response.text();

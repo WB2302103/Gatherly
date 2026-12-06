@@ -40,7 +40,7 @@ router.post("/", asyncHandler(async (req, res) => {
   try {
     await client.query("BEGIN");
     const eventResult = await client.query(
-      "SELECT id, capacity, price, currency FROM events WHERE id = $1 FOR UPDATE",
+      "SELECT id, capacity, price, currency FROM events WHERE id = $1 AND status = 'approved' FOR UPDATE",
       [input.eventId],
     );
     if (!eventResult.rowCount) throw new HttpError(404, "Event not found");

@@ -3,6 +3,7 @@ import cors from "cors";
 import { pool } from "./db/pool.js";
 import { asyncHandler } from "./lib/async-handler.js";
 import { HttpError } from "./lib/http-error.js";
+import { uploadsDirectory } from "./lib/uploads-directory.js";
 import { errorHandler } from "./middleware/error-handler.js";
 import authRoutes from "./routes/auth.routes.js";
 import bookingRoutes from "./routes/bookings.routes.js";
@@ -25,6 +26,7 @@ app.use(cors({
   },
 }));
 app.use("/api/webhooks", paymentWebhookRoutes);
+app.use("/uploads", express.static(uploadsDirectory, { dotfiles: "deny", index: false }));
 app.use(express.json({ limit: "1mb" }));
 
 app.get("/api/health", asyncHandler(async (req, res) => {

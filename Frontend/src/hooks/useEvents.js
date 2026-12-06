@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
-import { apiRequest } from "../lib/api";
+import { apiRequest, resolveImageUrl } from "../lib/api";
 import { events as previewEvents } from "../data/events";
 
+function normalizeTitle(title) {
+  return title.trim().toLowerCase();
+}
+
 function mapApiEvent(event) {
-  const preview = previewEvents.find((item) => item.title === event.title);
+  const preview = previewEvents.find((item) => normalizeTitle(item.title) === normalizeTitle(event.title));
   const start = new Date(event.startsAt);
   const date = Number.isNaN(start.getTime())
     ? preview?.date ?? ""
@@ -17,7 +21,7 @@ function mapApiEvent(event) {
     date,
     time,
     price: preview?.price ?? `৳${Number(event.price).toLocaleString("en-BD")}`,
-    image: event.image_url || preview?.image || "",
+    image: resolveImageUrl(event.image_url) || preview?.image || "",
     accent: preview?.accent ?? "violet",
   };
 }
@@ -30,12 +34,24 @@ export default function useEvents() {
   useEffect(() => {
     let active = true;
 
-    apiRequest("/events")
+    apiRequest("/events?limit=100")
       .then(({ events: apiEvents }) => {
         if (!active) return;
         if (apiEvents.length) {
-          setItems(apiEvents.map(mapApiEvent));
-          setSource("api");
+          const mappedApiEvents = apiEvents.map(mapApiEvent);
+          const apiEventsByTitle = new Map(mappedApiEvents.map((event) => [normalizeTitle(event.title), event]));
+          const matchedTitles = new Set();
+          const curatedEvents = previewEvents.map((event) => {
+            const title = normalizeTitle(event.title);
+            const apiEvent = apiEventsByTitle.get(title);
+            if (!apiEvent) return event;
+            matchedTitles.add(title);
+            return apiEvent;
+          });
+          const newApiEvents = mappedApiEvents.filter((event) => !matchedTitles.has(normalizeTitle(event.title)));
+
+          setItems([...newApiEvents, ...curatedEvents]);
+          setSource(newApiEvents.length || curatedEvents.some((event) => !event.id) ? "mixed" : "api");
           setError("");
         } else {
           setItems(previewEvents);

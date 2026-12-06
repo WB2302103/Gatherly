@@ -31,6 +31,10 @@ test("protected routes reject requests without a bearer token", async () => {
   const paymentResponse = await fetch(`${baseUrl}/api/payments/me`);
   assert.equal(paymentResponse.status, 401);
   assert.deepEqual(await paymentResponse.json(), { error: "A bearer token is required" });
+
+  const imageResponse = await fetch(`${baseUrl}/api/events/images`, { method: "POST" });
+  assert.equal(imageResponse.status, 401);
+  assert.deepEqual(await imageResponse.json(), { error: "A bearer token is required" });
 });
 
 test("payment webhooks reject missing HitPay signatures", async () => {

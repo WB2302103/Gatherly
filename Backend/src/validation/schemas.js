@@ -3,6 +3,14 @@ import { z } from "zod";
 const emailSchema = z.string().trim().email().max(254).transform((value) => value.toLowerCase());
 const nameSchema = z.string().trim().min(1).max(100);
 const uuidSchema = z.string().uuid();
+const imageUrlSchema = z.string().max(2000).refine((value) => {
+  if (/^\/uploads\/[0-9a-f-]+\.(jpg|png|webp)$/i.test(value)) return true;
+  try {
+    return ["http:", "https:"].includes(new URL(value).protocol);
+  } catch {
+    return false;
+  }
+}, "Expected an HTTP(S) image URL or an uploaded event image");
 
 export const signupSchema = z.object({
   name: nameSchema,
@@ -23,10 +31,13 @@ const eventFields = {
   location: z.string().trim().min(1).max(300),
   price: z.number().finite().min(0).max(10000000),
   capacity: z.number().int().positive().nullable().optional(),
-  imageUrl: z.string().url().max(2000).nullable().optional(),
+  imageUrl: imageUrlSchema.nullable().optional(),
 };
 
 export const createEventSchema = z.object(eventFields);
+export const eventStatusSchema = z.object({
+  status: z.enum(["approved", "rejected"]),
+});
 export const updateEventSchema = z.object(eventFields).partial().refine((value) => Object.keys(value).length > 0, {
   message: "At least one event field must be provided",
 });
