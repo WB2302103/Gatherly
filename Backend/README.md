@@ -50,6 +50,7 @@ verify that the database connection works. Do not commit `Backend/.env`.
 | POST | `/api/events/images` | Bearer token | Upload a JPEG/PNG/WebP event image (max 5 MB) |
 | POST | `/api/events` | Bearer token | Submit an event; user events await approval, admin events publish immediately |
 | PATCH | `/api/events/:id/status` | Admin | Approve or reject an event |
+| PATCH | `/api/events/:id/submission` | Event owner | Edit and resubmit a pending or rejected event |
 | PATCH | `/api/events/:id` | Admin | Update an event |
 | DELETE | `/api/events/:id` | Admin | Delete an event |
 | GET | `/api/bookings/me` | Bearer token | List the current user's bookings |
@@ -84,8 +85,9 @@ contains the administrator role. Keep `Backend/.env` private.
 Signed-in users can submit database-backed events from `/create-event`.
 User submissions stay pending until an administrator approves them; pending
 and rejected events are not included in public event listings or bookable.
-Administrators can review submissions at `/admin/events`. Events created by an
-administrator are published immediately.
+Owners can edit and resubmit their pending or rejected events; edits return to
+pending review. Administrators can review submissions at `/admin/events`.
+Events created by an administrator are published immediately.
 
 Event images are stored on the backend disk under `Backend/uploads/` and are
 served from `/uploads/`. The folder is ignored by Git. Set `UPLOADS_DIR` to a

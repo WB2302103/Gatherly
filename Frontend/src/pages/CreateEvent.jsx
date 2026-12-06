@@ -22,6 +22,12 @@ function formatEventDate(value) {
   return new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
+function toLocalDateTime(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
 export default function CreateEvent() {
   const [access, setAccess] = useState("checking");
   const [accessError, setAccessError] = useState("");
@@ -34,6 +40,7 @@ export default function CreateEvent() {
   const [loadingEvents, setLoadingEvents] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const editingEvent = events.find((event) => event.id === form.editingEventId) ?? null;
 
   useEffect(() => {
     if (!imageFile) {
@@ -106,34 +113,66 @@ export default function CreateEvent() {
 
     setSaving(true);
     try {
-      let imageUrl = null;
+      let imageUrl = editingEvent?.image_url ?? null;
       if (imageFile) {
         const imageForm = new FormData();
         imageForm.append("image", imageFile);
         ({ imageUrl } = await apiRequest("/events/images", { method: "POST", body: imageForm }));
       }
 
-      const result = await apiRequest("/events", {
-        method: "POST",
+      const result = await apiRequest(editingEvent ? `/events/${editingEvent.id}/submission` : "/events", {
+        method: editingEvent ? "PATCH" : "POST",
         body: {
-          ...form,
+          title: form.title,
+          category: form.category,
+          description: form.description,
           startsAt: startsAt.toISOString(),
+          location: form.location,
           price: Number(form.price),
           capacity: form.capacity ? Number(form.capacity) : null,
           imageUrl,
         },
       });
-      setNotice(result.event.status === "approved"
-        ? "Your event is published."
-        : "Your event was submitted and is waiting for admin approval.");
+      setNotice(editingEvent
+        ? "Your changes were submitted and are waiting for admin approval."
+        : result.event.status === "approved"
+          ? "Your event is published."
+          : "Your event was submitted and is waiting for admin approval.");
       setForm(emptyForm);
       setImageFile(null);
+      setImagePreview("");
       await loadEvents();
     } catch (requestError) {
       setError(requestError.message);
     } finally {
       setSaving(false);
     }
+  }
+
+  function startEditing(event) {
+    setError("");
+    setNotice("");
+    setImageFile(null);
+    setImagePreview("");
+    setForm({
+      editingEventId: event.id,
+      title: event.title,
+      category: event.category,
+      description: event.description,
+      startsAt: toLocalDateTime(event.startsAt),
+      location: event.location,
+      price: String(event.price),
+      capacity: event.capacity == null ? "" : String(event.capacity),
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function cancelEditing() {
+    setForm(emptyForm);
+    setImageFile(null);
+    setImagePreview("");
+    setError("");
+    setNotice("");
   }
 
   return <PageShell>
@@ -160,6 +199,13 @@ export default function CreateEvent() {
         </div>
 
         <section className="mb-12 rounded-2xl border border-[#eeeae6] bg-white p-5 shadow-[0_12px_35px_#3e34510d] sm:p-8">
+          {editingEvent && <div className="mb-5 flex items-center justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-semibold">Edit your submission</h2>
+              <p className="mt-1 text-xs text-muted">Saving changes will send it back for admin review.</p>
+            </div>
+            <button type="button" className="text-xs font-semibold text-muted hover:text-ink" onClick={cancelEditing}>Cancel</button>
+          </div>}
           <form className="grid gap-4 sm:grid-cols-2" onSubmit={handleSubmit}>
             <FormField name="title" label="Event title" value={form.title} onChange={updateForm} required maxLength={200} placeholder="e.g. Community music night" />
             <FormField as="select" name="category" label="Category" value={form.category} onChange={updateForm} required>
@@ -175,14 +221,14 @@ export default function CreateEvent() {
             <label className="flex cursor-pointer flex-col gap-2 rounded-xl border border-dashed border-[#cfc8e8] bg-[#faf9ff] p-4 text-sm font-semibold text-ink sm:col-span-2">
               <span className="flex items-center gap-2"><ImagePlus size={18} className="text-purple" /> Event photo <span className="text-xs font-normal text-muted">(optional; JPEG, PNG, or WebP, max 5 MB)</span></span>
               <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setImageFile(event.target.files?.[0] ?? null)} className="text-xs font-normal text-muted file:mr-3 file:rounded-full file:border-0 file:bg-purple file:px-4 file:py-2 file:font-semibold file:text-white" />
-              {imagePreview && <img src={imagePreview} alt="Selected event preview" className="mt-2 h-48 w-full rounded-lg object-cover sm:max-w-sm" />}
+              {(imagePreview || (editingEvent?.image_url && resolveImageUrl(editingEvent.image_url))) && <img src={imagePreview || resolveImageUrl(editingEvent.image_url)} alt="Event preview" className="mt-2 h-48 w-full rounded-lg object-cover sm:max-w-sm" />}
             </label>
 
             {error && <p className="sm:col-span-2 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</p>}
             {notice && <p className="sm:col-span-2 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{notice}</p>}
             <div className="sm:col-span-2">
               <Button type="submit" disabled={saving}>
-                {saving ? "Submitting..." : "Submit event"} <CalendarDays size={16} />
+                {saving ? "Saving..." : editingEvent ? "Update and resubmit" : "Submit event"} <CalendarDays size={16} />
               </Button>
             </div>
           </form>
@@ -210,6 +256,9 @@ export default function CreateEvent() {
                   </span>
                 </div>
                 <p className="mt-2 text-xs text-muted">{formatEventDate(event.startsAt)} · {event.location}</p>
+                {event.status !== "approved" && <button type="button" className="mt-3 text-xs font-semibold text-purple hover:underline" onClick={() => startEditing(event)}>
+                  {event.status === "rejected" ? "Edit and resubmit" : "Edit submission"}
+                </button>}
               </div>
             </article>)}
           </div>

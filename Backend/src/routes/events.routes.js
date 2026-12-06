@@ -55,6 +55,34 @@ function eventValues(event) {
   };
 }
 
+function buildEventUpdate(input) {
+  const columns = {
+    title: "title",
+    category: "category",
+    description: "description",
+    startsAt: "starts_at",
+    location: "location",
+    price: "price",
+    capacity: "capacity",
+    imageUrl: "image_url",
+  };
+  const values = [];
+  const assignments = [];
+
+  for (const [field, column] of Object.entries(columns)) {
+    if (Object.hasOwn(input, field)) {
+      values.push(input[field]);
+      assignments.push(`${column} = $${values.length}`);
+    }
+  }
+  if (Object.hasOwn(input, "title")) {
+    values.push(slugify(input.title));
+    assignments.push(`slug = $${values.length}`);
+  }
+
+  return { values, assignments };
+}
+
 router.get("/", asyncHandler(async (req, res) => {
   const query = eventQuerySchema.parse(req.query);
   const values = [];
@@ -162,33 +190,30 @@ router.patch("/:id/status", requireAuth, requireAdmin, asyncHandler(async (req, 
   return res.json({ event: eventValues(result.rows[0]) });
 }));
 
+router.patch("/:id/submission", requireAuth, asyncHandler(async (req, res) => {
+  const id = uuidSchema.parse(req.params.id);
+  const input = updateEventSchema.parse(req.body);
+  const { values, assignments } = buildEventUpdate(input);
+  values.push(id, req.user.id);
+  const eventIdParameter = values.length - 1;
+  const userIdParameter = values.length;
+  const result = await pool.query(
+    `UPDATE events
+     SET ${assignments.join(", ")}, status = 'pending', updated_at = now()
+     WHERE id = $${eventIdParameter} AND created_by = $${userIdParameter}
+       AND status IN ('pending', 'rejected')
+     RETURNING id, title, slug, category, description, starts_at, location, price, currency,
+               capacity, image_url, status`,
+    values,
+  );
+  if (!result.rowCount) throw new HttpError(404, "Editable event submission not found");
+  return res.json({ event: eventValues(result.rows[0]) });
+}));
+
 router.patch("/:id", requireAuth, requireAdmin, asyncHandler(async (req, res) => {
   const id = uuidSchema.parse(req.params.id);
   const input = updateEventSchema.parse(req.body);
-  const columns = {
-    title: "title",
-    category: "category",
-    description: "description",
-    startsAt: "starts_at",
-    location: "location",
-    price: "price",
-    capacity: "capacity",
-    imageUrl: "image_url",
-  };
-  const values = [];
-  const assignments = [];
-
-  for (const [field, column] of Object.entries(columns)) {
-    if (Object.hasOwn(input, field)) {
-      values.push(input[field]);
-      assignments.push(`${column} = $${values.length}`);
-    }
-  }
-  if (Object.hasOwn(input, "title")) {
-    values.push(slugify(input.title));
-    assignments.push(`slug = $${values.length}`);
-  }
-
+  const { values, assignments } = buildEventUpdate(input);
   values.push(id);
   const result = await pool.query(
     `UPDATE events SET ${assignments.join(", ")}, updated_at = now()
