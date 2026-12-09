@@ -20,7 +20,7 @@ function mapApiEvent(event) {
     ...event,
     date,
     time,
-    price: preview?.price ?? `৳${Number(event.price).toLocaleString("en-BD")}`,
+    price: `৳${Number(event.price).toLocaleString("en-BD")}`,
     image: resolveImageUrl(event.image_url) || preview?.image || "",
     accent: preview?.accent ?? "violet",
   };
