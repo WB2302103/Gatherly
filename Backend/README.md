@@ -54,7 +54,7 @@ verify that the database connection works. Do not commit `Backend/.env`.
 | PATCH | `/api/events/:id` | Admin | Update an event |
 | DELETE | `/api/events/:id` | Admin | Delete an event |
 | GET | `/api/bookings/me` | Bearer token | List the current user's bookings |
-| POST | `/api/bookings` | Bearer token | Start a booking with a pending payment (`eventId`, optional `quantity`) |
+| POST | `/api/bookings` | Bearer token | Book an upcoming approved event (`eventId`, optional `quantity`) |
 | DELETE | `/api/bookings/:id` | Bearer token | Cancel the current user's booking |
 | GET | `/api/payments/me` | Bearer token | List the current user's payment attempts |
 | POST | `/api/payments/:id/quote` | Bearer token | Get an indicative FX quote (`currency`) |

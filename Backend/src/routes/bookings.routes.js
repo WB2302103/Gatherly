@@ -40,11 +40,15 @@ router.post("/", asyncHandler(async (req, res) => {
   try {
     await client.query("BEGIN");
     const eventResult = await client.query(
-      "SELECT id, capacity, price, currency FROM events WHERE id = $1 AND status = 'approved' FOR UPDATE",
+      `SELECT id, capacity, price, currency, starts_at <= clock_timestamp() AS has_started
+       FROM events WHERE id = $1 AND status = 'approved' FOR UPDATE`,
       [input.eventId],
     );
     if (!eventResult.rowCount) throw new HttpError(404, "Event not found");
     const event = eventResult.rows[0];
+    if (event.has_started) {
+      throw new HttpError(409, "This event has already started and is no longer accepting bookings");
+    }
 
     const existingResult = await client.query(
       "SELECT id, user_id, event_id, quantity, status, created_at FROM bookings WHERE user_id = $1 AND event_id = $2 FOR UPDATE",

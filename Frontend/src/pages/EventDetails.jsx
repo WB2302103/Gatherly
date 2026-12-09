@@ -33,6 +33,12 @@ function formatCurrency(amount, currency) {
   }).format(Number(amount));
 }
 
+function hasEventStarted(event) {
+  const startsAt = event.startsAt || `${event.date} ${event.time}`;
+  const start = new Date(startsAt);
+  return !Number.isNaN(start.getTime()) && start.getTime() <= Date.now();
+}
+
 export default function EventDetails() {
   const { eventTitle } = useParams();
   const { events } = useEvents();
@@ -54,6 +60,7 @@ export default function EventDetails() {
   });
   const decodedTitle = decodeURIComponent(eventTitle);
   const event = events.find((item) => item.slug === eventTitle || item.title === decodedTitle);
+  const eventHasStarted = event ? hasEventStarted(event) : false;
   const gateway = selectedCurrency === "BDT" ? "SSLCOMMERZ" : "HitPay";
 
   useEffect(() => {
@@ -83,6 +90,10 @@ export default function EventDetails() {
 
   async function reserveEvent() {
     setMessage("");
+    if (eventHasStarted) {
+      setMessage("This event has already started and is no longer accepting bookings.");
+      return;
+    }
     if (!event.id) {
       setMessage("This is a preview event and is not available for booking yet.");
       return;
@@ -181,9 +192,10 @@ export default function EventDetails() {
           <span className="flex items-center gap-2.5"><MapPin size={17} /> {event.location}</span>
         </div>
         {message && <p className="mb-4 text-sm text-muted" role="status">{message}</p>}
-        <Button disabled={booking || bookingComplete} onClick={reserveEvent}>
-          {booking ? "Booking..." : bookingComplete ? "Booked" : getEventActionLabel(event)} <Ticket size={17} />
+        <Button disabled={booking || bookingComplete || eventHasStarted} onClick={reserveEvent}>
+          {eventHasStarted ? "Booking closed" : booking ? "Booking..." : bookingComplete ? "Booked" : getEventActionLabel(event)} <Ticket size={17} />
         </Button>
+        {eventHasStarted && <p className="mt-3 text-xs text-muted" role="status">This event has already started; bookings are closed.</p>}
       </div>
     </main>
 
