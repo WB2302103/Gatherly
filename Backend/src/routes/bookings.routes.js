@@ -140,12 +140,20 @@ router.delete("/:id", asyncHandler(async (req, res) => {
   try {
     await client.query("BEGIN");
     const bookingResult = await client.query(
-      `SELECT id FROM bookings
-       WHERE id = $1 AND user_id = $2 AND status IN ('pending', 'confirmed')
-       FOR UPDATE`,
+      `SELECT b.id,
+              EXISTS (
+                SELECT 1 FROM payments p
+                WHERE p.booking_id = b.id AND p.status = 'paid'
+              ) AS has_paid_payment
+       FROM bookings b
+       WHERE b.id = $1 AND b.user_id = $2 AND b.status IN ('pending', 'confirmed')
+       FOR UPDATE OF b`,
       [id, req.user.id],
     );
     if (!bookingResult.rowCount) throw new HttpError(404, "Active booking not found");
+    if (bookingResult.rows[0].has_paid_payment) {
+      throw new HttpError(409, "Paid bookings cannot be cancelled online; contact support for refund assistance");
+    }
 
     await client.query(
       `UPDATE payments SET status = 'cancelled', updated_at = now()
