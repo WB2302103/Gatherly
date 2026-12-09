@@ -8,6 +8,7 @@ import Auth from "./pages/Auth";
 import PaymentResult from "./pages/PaymentResult";
 import AdminEvents from "./pages/AdminEvents";
 import CreateEvent from "./pages/CreateEvent";
+import MyBookings from "./pages/MyBookings";
 
 export default function App() {
   return <BrowserRouter><Routes>
@@ -17,6 +18,7 @@ export default function App() {
     <Route path="/signup" element={<Auth mode="signup" />} /><Route path="/payment/result" element={<PaymentResult />} />
     <Route path="/admin/events" element={<AdminEvents />} />
     <Route path="/create-event" element={<CreateEvent />} />
+    <Route path="/my-bookings" element={<MyBookings />} />
     <Route path="*" element={<Home />} />
   </Routes></BrowserRouter>;
 }

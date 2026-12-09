@@ -15,11 +15,11 @@ router.get("/me", asyncHandler(async (req, res) => {
     `SELECT b.id, b.quantity, b.status, b.created_at,
             e.id AS event_id, e.title, e.slug, e.starts_at, e.location, e.price, e.currency,
             p.id AS payment_id, p.amount AS payment_amount, p.status AS payment_status,
-            p.transaction_ref, p.paid_at
+            p.currency AS payment_currency, p.transaction_ref, p.paid_at
      FROM bookings b
      JOIN events e ON e.id = b.event_id
      LEFT JOIN LATERAL (
-       SELECT id, amount, status, transaction_ref, paid_at
+       SELECT id, amount, currency, status, transaction_ref, paid_at
        FROM payments
        WHERE booking_id = b.id
        ORDER BY created_at DESC
