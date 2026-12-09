@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, Clock3, MapPin, Ticket } from "lucide-react";
+import { CalendarDays, Clock3, MapPin, Ticket, XCircle } from "lucide-react";
 import Button from "../components/Button";
 import PageShell from "../components/PageShell";
 import { apiRequest, getAuthToken } from "../lib/api";
@@ -26,10 +26,13 @@ export default function MyBookings() {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [cancellingId, setCancellingId] = useState("");
 
   async function loadBookings() {
     setLoading(true);
     setError("");
+    setNotice("");
     try {
       const result = await apiRequest("/bookings/me");
       setBookings(result.bookings);
@@ -37,6 +40,28 @@ export default function MyBookings() {
       setError(requestError.message);
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function cancelPendingBooking(booking) {
+    const confirmed = window.confirm(
+      `Cancel your unpaid booking for "${booking.title}"? Its pending payment will also be cancelled.`,
+    );
+    if (!confirmed) return;
+
+    setCancellingId(booking.id);
+    setError("");
+    setNotice("");
+    try {
+      await apiRequest(`/bookings/${booking.id}`, { method: "DELETE" });
+      setBookings((current) => current.map((item) => item.id === booking.id
+        ? { ...item, status: "cancelled", payment_status: "cancelled" }
+        : item));
+      setNotice("Booking cancelled. The pending payment and reserved seat were released.");
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setCancellingId("");
     }
   }
 
@@ -67,6 +92,7 @@ export default function MyBookings() {
           <p>{error}</p>
           <Button type="button" variant="outline" className="mt-3 px-4 py-2" onClick={loadBookings} disabled={loading}>Try again</Button>
         </div>}
+        {notice && <p className="mb-5 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{notice}</p>}
 
         {loading && <p className="py-12 text-center text-sm text-muted" role="status">Loading your bookings...</p>}
         {!loading && !error && !bookings.length && <section className="rounded-2xl border border-dashed border-[#ded9d4] bg-white p-10 text-center">
@@ -101,6 +127,15 @@ export default function MyBookings() {
                   ? `Payment: ${booking.payment_status}${booking.transaction_ref ? ` · ${booking.transaction_ref}` : ""}`
                   : "No payment required"}
               </p>
+              {booking.status === "pending" && booking.payment_status === "pending" && <Button
+                type="button"
+                variant="outline"
+                className="mt-3 border-red-200 px-3 py-2 text-xs text-red-700 hover:bg-red-50"
+                disabled={cancellingId === booking.id}
+                onClick={() => cancelPendingBooking(booking)}
+              >
+                <XCircle size={14} /> {cancellingId === booking.id ? "Cancelling..." : "Cancel unpaid booking"}
+              </Button>}
             </div>
           </article>)}
         </div>
