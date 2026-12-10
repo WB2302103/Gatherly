@@ -38,20 +38,8 @@ export default function useEvents() {
       .then(({ events: apiEvents }) => {
         if (!active) return;
         if (apiEvents.length) {
-          const mappedApiEvents = apiEvents.map(mapApiEvent);
-          const apiEventsByTitle = new Map(mappedApiEvents.map((event) => [normalizeTitle(event.title), event]));
-          const matchedTitles = new Set();
-          const curatedEvents = previewEvents.map((event) => {
-            const title = normalizeTitle(event.title);
-            const apiEvent = apiEventsByTitle.get(title);
-            if (!apiEvent) return event;
-            matchedTitles.add(title);
-            return apiEvent;
-          });
-          const newApiEvents = mappedApiEvents.filter((event) => !matchedTitles.has(normalizeTitle(event.title)));
-
-          setItems([...newApiEvents, ...curatedEvents]);
-          setSource(newApiEvents.length || curatedEvents.some((event) => !event.id) ? "mixed" : "api");
+          setItems(apiEvents.map(mapApiEvent));
+          setSource("api");
           setError("");
         } else {
           setItems(previewEvents);
